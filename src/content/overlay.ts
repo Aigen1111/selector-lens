@@ -42,6 +42,9 @@ export class ShadowOverlay {
     const host = document.createElement('div');
     host.id = OVERLAY_HOST_ID;
     host.setAttribute('data-selector-lens-overlay', 'true');
+    // Blindar estilos inline con !important para que CSS agresivo de la página nunca pise :host
+    host.style.cssText =
+      'all: initial !important; position: fixed !important; inset: 0 !important; pointer-events: none !important; z-index: 2147483647 !important; display: block !important;';
 
     const shadow = host.attachShadow({ mode: 'open' });
 
@@ -98,7 +101,7 @@ export class ShadowOverlay {
     return false;
   }
 
-  public setModeIndicator(active: boolean, frozen: boolean): void {
+  public setModeIndicator(active: boolean, frozen: boolean, pickingExample = false): void {
     if (!active && !this.host) {
       return;
     }
@@ -107,7 +110,7 @@ export class ShadowOverlay {
       return;
     }
     this.modePill.classList.toggle('is-visible', active);
-    this.modePill.classList.toggle('is-frozen', frozen);
+    this.modePill.classList.toggle('is-frozen', frozen || pickingExample);
     if (!active) {
       this.modePill.textContent = '';
       return;
@@ -117,9 +120,14 @@ export class ShadowOverlay {
     const dot = document.createElement('span');
     dot.className = 'sl-dot';
     const text = document.createElement('span');
-    text.textContent = frozen
-      ? 'SelectorLens · Congelado (↑↓←→ DOM · 1/2/3 copiar · Space · Esc)'
-      : 'SelectorLens · Inspector activo (Clic o Space para congelar · Esc salir)';
+    if (pickingExample) {
+      text.textContent =
+        'SelectorLens · Haz clic en 1 tarjeta o dato de ejemplo para extraer todos los similares (Esc cancelar)';
+    } else {
+      text.textContent = frozen
+        ? 'SelectorLens · Congelado (↑↓←→ DOM · 1/2/3 copiar · Space · Esc)'
+        : 'SelectorLens · Inspector activo (Clic o Space para congelar · Esc salir)';
+    }
     this.modePill.append(dot, text);
   }
 

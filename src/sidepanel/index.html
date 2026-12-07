@@ -13,157 +13,348 @@
           <span class="brand-dot" aria-hidden="true"></span>
           <h1>SelectorLens</h1>
           <span id="connection-pill" class="pill pill-muted">Conectando…</span>
-        </div>
-        <div class="topbar-actions">
-          <button id="btn-toggle-inspector" class="btn btn-primary" type="button">
-            Inspeccionar (Alt+X)
+          <button
+            id="btn-open-shortcuts"
+            class="btn-link"
+            type="button"
+            title="Abrir chrome://extensions/shortcuts"
+          >
+            Atajos
           </button>
-          <button id="btn-toggle-freeze" class="btn btn-secondary" type="button" disabled>
-            Congelar
-          </button>
         </div>
+
+        <nav class="main-tabs" role="tablist" aria-label="Modo principal">
+          <button
+            id="tab-btn-scraper"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="main-tab is-active"
+            data-tab="scraper"
+          >
+            Scraper → Excel
+          </button>
+          <button
+            id="tab-btn-inspector"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="main-tab"
+            data-tab="inspector"
+          >
+            Inspector / Selectores
+          </button>
+        </nav>
       </header>
 
       <section id="connection-banner" class="banner banner-warn is-hidden" role="status"></section>
+      <section id="shortcuts-banner" class="banner banner-info is-hidden" role="status"></section>
 
-      <!-- Validador en vivo + Linter de fragilidad -->
-      <section class="panel" aria-labelledby="validator-title">
-        <div class="panel-header">
-          <h2 id="validator-title">Validador en vivo</h2>
-          <div class="mode-group" role="radiogroup" aria-label="Modo de selector">
-            <button type="button" class="mode-btn is-active" data-mode="auto">Auto</button>
-            <button type="button" class="mode-btn" data-mode="css">CSS</button>
-            <button type="button" class="mode-btn" data-mode="xpath">XPath</button>
-          </div>
-        </div>
-
-        <div class="validator-input-wrap">
-          <textarea
-            id="validator-input"
-            class="code-input"
-            rows="2"
-            spellcheck="false"
-            placeholder="Escribe un CSS selector o XPath (ej. [data-testid=&quot;price&quot;] o //button[normalize-space()='Comprar'])"
-          ></textarea>
-          <button
-            id="btn-clear-validator"
-            class="icon-clear"
-            type="button"
-            title="Limpiar validador y quitar resaltados"
-          >
-            ×
-          </button>
-        </div>
-
-        <div class="validator-meta">
-          <span id="validator-count" class="pill pill-muted">0 of 0</span>
-          <span id="validator-mode-badge" class="meta-note">CSS</span>
-          <span id="validator-lint-pill" class="pill pill-safe is-hidden"></span>
-        </div>
-
-        <div id="validator-error" class="inline-error is-hidden"></div>
-        <ul id="validator-lint-list" class="lint-list is-hidden"></ul>
-        <div id="validator-samples" class="samples-box is-hidden"></div>
-      </section>
-
-      <!-- Resultado del Smart Selector Engine -->
-      <section class="panel" aria-labelledby="engine-title">
-        <div class="panel-header">
-          <h2 id="engine-title">Elemento inspeccionado</h2>
-          <span id="inspector-state-badge" class="pill pill-muted">Inactivo</span>
-        </div>
-
-        <div id="empty-selection" class="empty-state">
-          Activa el modo inspector (<strong>Alt+X</strong>) y pasa el mouse sobre cualquier nodo.
-          Haz clic o pulsa <strong>Space</strong> para congelarlo.
-        </div>
-
-        <div id="selection-content" class="is-hidden">
-          <div class="element-summary">
-            <div class="element-head">
-              <code id="el-identity" class="el-identity"></code>
-              <span id="el-dims" class="meta-note"></span>
-            </div>
-            <div id="el-breadcrumb" class="breadcrumb"></div>
-            <div id="el-ignored" class="ignored-line is-hidden"></div>
-
-            <div class="dom-nav" aria-label="Navegar árbol DOM">
-              <button type="button" class="btn btn-mini" data-nav="up" title="Padre (Flecha Arriba)">
-                ↑ Padre
-              </button>
-              <button type="button" class="btn btn-mini" data-nav="down" title="Primer hijo (Flecha Abajo)">
-                ↓ Hijo
-              </button>
-              <button type="button" class="btn btn-mini" data-nav="left" title="Hermano anterior (Flecha Izquierda)">
-                ← Ant
-              </button>
-              <button type="button" class="btn btn-mini" data-nav="right" title="Hermano siguiente (Flecha Derecha)">
-                → Sig
-              </button>
-            </div>
+      <!-- ==================== TAB 1: SCRAPER → EXCEL ==================== -->
+      <main id="view-scraper" class="tab-view">
+        <section class="panel" aria-labelledby="scraper-cat-title">
+          <div class="panel-header">
+            <h2 id="scraper-cat-title">¿Qué quieres extraer?</h2>
+            <span id="scraper-total-pill" class="pill pill-muted">Sin escanear</span>
           </div>
 
-          <div id="bundle-warnings" class="banner banner-warn is-hidden"></div>
+          <div class="category-grid" role="radiogroup" aria-label="Tipo de datos a buscar">
+            <button type="button" class="cat-btn is-active" data-category="jobs">Trabajos</button>
+            <button type="button" class="cat-btn" data-category="money">Montos / Precios</button>
+            <button type="button" class="cat-btn" data-category="lists">Listas / Tarjetas</button>
+            <button type="button" class="cat-btn" data-category="tables">Tablas</button>
+            <button type="button" class="cat-btn" data-category="contacts">Contactos</button>
+            <button type="button" class="cat-btn" data-category="similar">Por selector</button>
+          </div>
 
-          <!-- 1. Smart CSS Selector -->
-          <article class="selector-card">
-            <div class="card-head">
-              <div class="card-title">
-                <kbd>1</kbd>
-                <span>Smart CSS Selector</span>
-              </div>
-              <div class="card-badges">
-                <span id="css-strategy" class="pill pill-muted"></span>
-                <span id="css-matches" class="pill pill-safe"></span>
-                <span id="css-lint" class="pill pill-safe"></span>
-              </div>
-            </div>
-            <pre id="css-output" class="code-box"></pre>
-            <div class="card-actions">
-              <button type="button" class="btn btn-mini" id="btn-test-css">Probar en validador</button>
-              <button type="button" class="btn btn-mini btn-copy" id="btn-copy-css">Copiar [1]</button>
-            </div>
-          </article>
+          <div id="custom-selector-wrap" class="custom-selector-wrap is-hidden">
+            <input
+              id="scraper-custom-selector"
+              type="text"
+              class="text-input mono"
+              spellcheck="false"
+              placeholder="CSS o XPath (ej. article.job-card o //li[@data-job])"
+            />
+          </div>
 
-          <!-- 2. Relative XPath -->
-          <article class="selector-card">
-            <div class="card-head">
-              <div class="card-title">
-                <kbd>2</kbd>
-                <span>Relative XPath</span>
-              </div>
-              <div class="card-badges">
-                <span id="xpath-strategy" class="pill pill-muted"></span>
-                <span id="xpath-matches" class="pill pill-safe"></span>
-                <span id="xpath-lint" class="pill pill-safe"></span>
-              </div>
-            </div>
-            <pre id="xpath-output" class="code-box"></pre>
-            <div class="card-actions">
-              <button type="button" class="btn btn-mini" id="btn-test-xpath">Probar en validador</button>
-              <button type="button" class="btn btn-mini btn-copy" id="btn-copy-xpath">Copiar [2]</button>
-            </div>
-          </article>
+          <div class="scraper-actions">
+            <button id="btn-scan-page" type="button" class="btn btn-primary">
+              Escanear página
+            </button>
+            <button
+              id="btn-scroll-scan"
+              type="button"
+              class="btn btn-secondary"
+              title="Hace scroll automático para cargar más resultados antes de escanear"
+            >
+              Scroll + Escanear
+            </button>
+            <button
+              id="btn-pick-example"
+              type="button"
+              class="btn btn-secondary"
+              title="Haz clic en 1 tarjeta o dato real en la página para detectar todos los similares"
+            >
+              Elegir 1 ejemplo
+            </button>
+          </div>
+        </section>
 
-          <!-- 3. JS Snippet -->
-          <article class="selector-card">
-            <div class="card-head">
-              <div class="card-title">
-                <kbd>3</kbd>
-                <span>JS Snippet (Consola)</span>
+        <section id="scraper-note" class="banner banner-warn is-hidden"></section>
+
+        <!-- Selector de grupo cuando se detectan varias listas o tablas -->
+        <section id="scraper-groups-bar" class="panel is-hidden">
+          <div class="panel-header">
+            <h2>Grupos detectados en la página</h2>
+            <code id="scraper-group-selector" class="meta-code"></code>
+          </div>
+          <div id="scraper-group-pills" class="chip-list"></div>
+        </section>
+
+        <!-- Columnas + checklist de filas -->
+        <section id="scraper-results-panel" class="panel is-hidden">
+          <div class="panel-header">
+            <h2>Elige columnas y filas</h2>
+            <span id="scraper-selected-count" class="pill pill-safe">0 seleccionados</span>
+          </div>
+
+          <div class="columns-block">
+            <span class="sub-label">Columnas para el Excel:</span>
+            <div id="scraper-columns-list" class="chip-list"></div>
+          </div>
+
+          <div class="filter-bar">
+            <input
+              id="scraper-filter"
+              type="search"
+              class="text-input"
+              placeholder="Filtrar por texto, empresa, moneda…"
+            />
+            <button id="btn-select-all" type="button" class="btn btn-mini">Todos</button>
+            <button id="btn-select-none" type="button" class="btn btn-mini">Ninguno</button>
+            <button id="btn-select-invert" type="button" class="btn btn-mini">Invertir</button>
+          </div>
+
+          <div id="scraper-rows-list" class="rows-list" role="list"></div>
+        </section>
+
+        <!-- Cola multi-página y exportación a Excel -->
+        <section class="panel export-panel">
+          <div class="panel-header">
+            <h2>Exportar a Excel (.xlsx)</h2>
+            <span id="queue-pill" class="pill pill-muted">Cola: 0</span>
+          </div>
+
+          <div class="export-actions">
+            <button id="btn-export-xlsx" type="button" class="btn btn-excel" disabled>
+              Descargar Excel (.xlsx)
+            </button>
+            <button id="btn-copy-tsv" type="button" class="btn btn-secondary" disabled>
+              Copiar tabla (TSV)
+            </button>
+          </div>
+
+          <div class="queue-actions">
+            <button
+              id="btn-add-queue"
+              type="button"
+              class="btn btn-mini"
+              disabled
+              title="Guarda las filas marcadas para acumular varias páginas antes de bajar un solo Excel"
+            >
+              + Acumular en cola
+            </button>
+            <button id="btn-export-queue" type="button" class="btn btn-mini btn-copy is-hidden">
+              Exportar cola (.xlsx)
+            </button>
+            <button id="btn-clear-queue" type="button" class="btn btn-mini is-hidden">
+              Limpiar cola
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== TAB 2: INSPECTOR / SELECTORES ==================== -->
+      <main id="view-inspector" class="tab-view is-hidden">
+        <section class="panel">
+          <div class="topbar-actions">
+            <button id="btn-toggle-inspector" class="btn btn-primary" type="button">
+              Inspeccionar (Alt+Shift+X)
+            </button>
+            <button id="btn-toggle-freeze" class="btn btn-secondary" type="button" disabled>
+              Congelar (Space)
+            </button>
+          </div>
+        </section>
+
+        <!-- Elemento inspeccionado + Texto plano extraído -->
+        <section class="panel" aria-labelledby="engine-title">
+          <div class="panel-header">
+            <h2 id="engine-title">Elemento inspeccionado</h2>
+            <span id="inspector-state-badge" class="pill pill-muted">Inactivo</span>
+          </div>
+
+          <div id="empty-selection" class="empty-state">
+            Pulsa <strong>Inspeccionar</strong> (o <strong>Alt+Shift+X</strong>) y haz clic o pulsa
+            <strong>Space</strong> sobre cualquier dato o tarjeta para ver su texto plano y selectores.
+          </div>
+
+          <div id="selection-content" class="is-hidden">
+            <div class="element-summary">
+              <div class="element-head">
+                <code id="el-identity" class="el-identity"></code>
+                <span id="el-dims" class="meta-note"></span>
+              </div>
+              <div id="el-breadcrumb" class="breadcrumb"></div>
+              <div id="el-ignored" class="ignored-line is-hidden"></div>
+
+              <div class="dom-nav" aria-label="Navegar árbol DOM">
+                <button type="button" class="btn btn-mini" data-nav="up" title="Padre (↑)">
+                  ↑ Padre
+                </button>
+                <button type="button" class="btn btn-mini" data-nav="down" title="Primer hijo (↓)">
+                  ↓ Hijo
+                </button>
+                <button type="button" class="btn btn-mini" data-nav="left" title="Hermano anterior (←)">
+                  ← Ant
+                </button>
+                <button type="button" class="btn btn-mini" data-nav="right" title="Hermano siguiente (→)">
+                  → Sig
+                </button>
               </div>
             </div>
-            <pre id="js-output" class="code-box"></pre>
-            <div class="card-actions">
-              <button type="button" class="btn btn-mini btn-copy" id="btn-copy-js">Copiar [3]</button>
-            </div>
-          </article>
-        </div>
-      </section>
 
-      <footer class="shortcuts-footer">
-        <span><kbd>Alt+X</kbd> Inspector</span>
-        <span><kbd>Alt+Shift+S</kbd> Panel</span>
+            <div id="bundle-warnings" class="banner banner-warn is-hidden"></div>
+
+            <!-- NUEVO: Datos limpios en texto plano (sin HTML) -->
+            <article class="selector-card card-highlight">
+              <div class="card-head">
+                <div class="card-title">
+                  <span>Datos en texto plano</span>
+                </div>
+                <div class="card-badges">
+                  <span id="plain-money-badge" class="pill pill-safe is-hidden"></span>
+                </div>
+              </div>
+              <dl id="plain-fields" class="plain-fields is-hidden"></dl>
+              <pre id="plain-text-output" class="code-box plain-box"></pre>
+              <div class="card-actions">
+                <button type="button" class="btn btn-mini btn-primary" id="btn-detect-similar">
+                  Detectar similares → Excel
+                </button>
+                <button type="button" class="btn btn-mini btn-copy" id="btn-copy-plain">
+                  Copiar texto plano
+                </button>
+              </div>
+            </article>
+
+            <!-- 1. Smart CSS Selector -->
+            <article class="selector-card">
+              <div class="card-head">
+                <div class="card-title">
+                  <kbd>1</kbd>
+                  <span>Smart CSS Selector</span>
+                </div>
+                <div class="card-badges">
+                  <span id="css-strategy" class="pill pill-muted"></span>
+                  <span id="css-matches" class="pill pill-safe"></span>
+                  <span id="css-lint" class="pill pill-safe"></span>
+                </div>
+              </div>
+              <pre id="css-output" class="code-box"></pre>
+              <div class="card-actions">
+                <button type="button" class="btn btn-mini" id="btn-test-css">Probar</button>
+                <button type="button" class="btn btn-mini btn-copy" id="btn-copy-css">Copiar [1]</button>
+              </div>
+            </article>
+
+            <!-- 2. Relative XPath -->
+            <article class="selector-card">
+              <div class="card-head">
+                <div class="card-title">
+                  <kbd>2</kbd>
+                  <span>Relative XPath</span>
+                </div>
+                <div class="card-badges">
+                  <span id="xpath-strategy" class="pill pill-muted"></span>
+                  <span id="xpath-matches" class="pill pill-safe"></span>
+                  <span id="xpath-lint" class="pill pill-safe"></span>
+                </div>
+              </div>
+              <pre id="xpath-output" class="code-box"></pre>
+              <div class="card-actions">
+                <button type="button" class="btn btn-mini" id="btn-test-xpath">Probar</button>
+                <button type="button" class="btn btn-mini btn-copy" id="btn-copy-xpath">Copiar [2]</button>
+              </div>
+            </article>
+
+            <!-- 3. JS Snippet -->
+            <article class="selector-card">
+              <div class="card-head">
+                <div class="card-title">
+                  <kbd>3</kbd>
+                  <span>JS Snippet (Consola)</span>
+                </div>
+              </div>
+              <pre id="js-output" class="code-box"></pre>
+              <div class="card-actions">
+                <button type="button" class="btn btn-mini btn-copy" id="btn-copy-js">Copiar [3]</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Validador en vivo + Linter de fragilidad -->
+        <section class="panel" aria-labelledby="validator-title">
+          <div class="panel-header">
+            <h2 id="validator-title">Validador en vivo</h2>
+            <div class="mode-group" role="radiogroup" aria-label="Modo de selector">
+              <button type="button" class="mode-btn is-active" data-mode="auto">Auto</button>
+              <button type="button" class="mode-btn" data-mode="css">CSS</button>
+              <button type="button" class="mode-btn" data-mode="xpath">XPath</button>
+            </div>
+          </div>
+
+          <div class="validator-input-wrap">
+            <textarea
+              id="validator-input"
+              class="code-input"
+              rows="2"
+              spellcheck="false"
+              placeholder="Prueba un CSS selector o XPath en tiempo real…"
+            ></textarea>
+            <button
+              id="btn-clear-validator"
+              class="icon-clear"
+              type="button"
+              title="Limpiar validador y quitar resaltados"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="validator-meta">
+            <span id="validator-count" class="pill pill-muted">0 of 0</span>
+            <span id="validator-mode-badge" class="meta-note">CSS</span>
+            <span id="validator-lint-pill" class="pill pill-safe is-hidden"></span>
+            <button
+              id="btn-validator-to-scraper"
+              type="button"
+              class="btn btn-mini is-hidden"
+            >
+              Extraer coincidencias → Excel
+            </button>
+          </div>
+
+          <div id="validator-error" class="inline-error is-hidden"></div>
+          <ul id="validator-lint-list" class="lint-list is-hidden"></ul>
+          <div id="validator-samples" class="samples-box is-hidden"></div>
+        </section>
+      </main>
+
+      <footer class="shortcuts-footer" id="shortcuts-footer">
+        <span><kbd id="kbd-inspector">Alt+Shift+X</kbd> Inspector</span>
+        <span><kbd id="kbd-panel">Alt+Shift+S</kbd> Panel</span>
         <span><kbd>Space</kbd> Congelar</span>
         <span><kbd>↑↓←→</kbd> DOM</span>
         <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Copiar</span>

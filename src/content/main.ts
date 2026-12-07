@@ -34,6 +34,9 @@ function bootstrapContentScript(): void {
     (message, kind) => {
       sendEventToBackground({ type: 'CONTENT_TOAST', message, kind });
     },
+    (scrape) => {
+      sendEventToBackground({ type: 'CONTENT_SCRAPE_READY', scrape });
+    },
   );
 
   chrome.runtime.onMessage.addListener(
@@ -57,7 +60,7 @@ function bootstrapContentScript(): void {
           return false;
 
         case 'CONTENT_SET_INSPECTOR':
-          sendResponse({ ok: true, state: controller.setActive(message.active) });
+          sendResponse({ ok: true, state: controller.setActive(message.active, false) });
           return false;
 
         case 'CONTENT_TOGGLE_FREEZE':
@@ -76,6 +79,40 @@ function bootstrapContentScript(): void {
 
         case 'CONTENT_CLEAR_VALIDATION':
           controller.clearValidation();
+          sendResponse({ ok: true });
+          return false;
+
+        case 'CONTENT_SCRAPE_PAGE': {
+          const scrape = controller.scrapePageData(message.category, message.customSelector);
+          sendResponse({ ok: true, scrape });
+          return false;
+        }
+
+        case 'CONTENT_SCROLL_AND_SCRAPE': {
+          void controller
+            .scrollAndScrapePageData(message.category, message.customSelector, message.steps)
+            .then((scrape) => sendResponse({ ok: true, scrape }))
+            .catch((err) =>
+              sendResponse({
+                ok: false,
+                error: err instanceof Error ? err.message : 'Error al escanear la página',
+              }),
+            );
+          return true;
+        }
+
+        case 'CONTENT_START_PICK_EXAMPLE':
+          sendResponse({ ok: true, state: controller.startPickExample() });
+          return false;
+
+        case 'CONTENT_SCRAPE_SIMILAR_FROM_CURRENT': {
+          const scrape = controller.scrapeSimilarFromCurrent();
+          sendResponse({ ok: true, scrape });
+          return false;
+        }
+
+        case 'CONTENT_HIGHLIGHT_SCRAPED_ROW':
+          controller.highlightScrapedRow(message.groupId, message.domIndex, message.scroll);
           sendResponse({ ok: true });
           return false;
 

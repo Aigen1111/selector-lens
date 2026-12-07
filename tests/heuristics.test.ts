@@ -52,9 +52,23 @@ describe('heuristics: anti-hash & utility detection', () => {
     }
   });
 
-  it('distinguishes Tailwind/Bootstrap utility classes from semantic classes', () => {
+  it('distinguishes Tailwind/Bootstrap utility and ephemeral state classes from semantic classes', () => {
     // Arrange
-    const utilities = ['flex', 'items-center', 'px-4', 'mt-2', 'text-sm', 'bg-slate-900', 'rounded-lg', 'w-full'];
+    const utilities = [
+      'flex',
+      'items-center',
+      'px-4',
+      'mt-2',
+      'text-sm',
+      'bg-slate-900',
+      'rounded-lg',
+      'w-full',
+      'active',
+      'selected',
+      'hover',
+      'is-active',
+      'ember-view',
+    ];
     const semantic = ['product-title', 'buy-button', 'sidebar-panel'];
 
     // Act & Assert

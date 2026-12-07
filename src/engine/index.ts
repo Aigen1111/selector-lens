@@ -1,5 +1,6 @@
 import type { ElementSnapshot, SelectorBundle } from '../shared/types';
 import { generateSmartCss } from './cssGenerator';
+import { extractElementData, generateSimilarSelector } from './dataExtractor';
 import { getCleanElementText, isDynamicId, partitionClasses } from './heuristics';
 import { generateJsSnippet } from './jsSnippet';
 import { generateRelativeXPath } from './xpathGenerator';
@@ -12,6 +13,15 @@ export {
   escapeXPathLiteral,
 } from './cssEscape';
 export {
+  extractElementData,
+  extractMoneyMatches,
+  extractPlainText,
+  generateSimilarSelector,
+  parseLocalizedMoneyNumber,
+  resolveElementImage,
+  resolveElementLink,
+} from './dataExtractor';
+export {
   getCleanElementText,
   isDynamicHashClass,
   isDynamicId,
@@ -23,7 +33,13 @@ export {
 } from './heuristics';
 export { generateJsSnippet } from './jsSnippet';
 export { detectSelectorMode, lintSelector } from './linter';
+export {
+  scrapeElementsAsGroup,
+  scrapePage,
+  scrapeSimilarFromElement,
+} from './pageScraper';
 export { evaluateSelector } from './validator';
+export { buildTsv, buildXlsxBytes, columnIndexToLetter, sanitizeSheetName } from './xlsxExporter';
 export { generateRelativeXPath } from './xpathGenerator';
 
 function buildBreadcrumb(el: Element): string[] {
@@ -102,7 +118,7 @@ export function createElementSnapshot(el: Element): ElementSnapshot {
 
 /**
  * Punto de entrada principal del motor: analiza un elemento DOM y genera
- * Smart CSS Selector, Relative XPath, JS Snippet, diagnóstico y advertencias.
+ * Smart CSS Selector, Relative XPath, JS Snippet, datos en texto plano y selector de similares.
  */
 export function generateSelectorsForElement(
   el: Element,
@@ -112,6 +128,8 @@ export function generateSelectorsForElement(
   const css = generateSmartCss(el, doc);
   const xpath = generateRelativeXPath(el, doc);
   const jsSnippet = generateJsSnippet(css, xpath);
+  const extracted = extractElementData(el);
+  const similar = generateSimilarSelector(el, doc);
   const warnings: string[] = [];
 
   if (snapshot.inShadowDom) {
@@ -134,6 +152,9 @@ export function generateSelectorsForElement(
     css,
     xpath,
     jsSnippet,
+    similarSelector: similar.selector,
+    similarCount: similar.elements.length,
+    extracted,
     element: snapshot,
     warnings,
   };

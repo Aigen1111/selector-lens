@@ -1,4 +1,6 @@
 import type {
+  BackgroundCommandsResponse,
+  BackgroundScrapeResponse,
   BackgroundToSidePanelEvent,
   BackgroundValidationResponse,
   ContentResponse,
@@ -15,6 +17,7 @@ import type {
 const EMPTY_INSPECTOR_STATE: InspectorState = {
   active: false,
   frozen: false,
+  pickingExample: false,
   bundle: null,
 };
 
@@ -95,9 +98,8 @@ async function sendToContent(
 }
 
 /**
- * Comprueba si el content script está vivo en la pestaña (PING).
- * Si `allowInject` es true e intenta inyectar `content.js` mediante `chrome.scripting.executeScript`,
- * respeta estrictamente el modelo `activeTab` y clasifica el motivo si Chrome deniega acceso.
+ * Comprueba si el content script está vivo (PING) y, si `allowInject` es true,
+ * intenta inyectar `content.js` respetando estrictamente `activeTab`.
  */
 async function ensureConnected(
   tab: chrome.tabs.Tab,
@@ -189,8 +191,6 @@ async function refreshActiveTabStatus(tabId?: number): Promise<TabConnectionStat
     return buildDisconnectedStatus(null, 'no-tab');
   }
 
-  // En cambios pasivos de pestaña solo hacemos PING: si ya se inyectó antes reconecta al instante;
-  // si nunca se activó en esa pestaña, avisa cleanly sin intentar inyectar sin gesto de usuario.
   return ensureConnected(tab, false);
 }
 
@@ -200,15 +200,12 @@ async function refreshActiveTabStatus(tabId?: number): Promise<TabConnectionStat
 function openSidePanelSync(tab?: chrome.tabs.Tab): void {
   const windowId = tab?.windowId ?? lastKnownWindowId;
   if (windowId !== null && windowId !== undefined) {
-    void chrome.sidePanel.open({ windowId }).catch(() => {
-      // Ignorar si no se pudo abrir en la ventana actual
-    });
+    void chrome.sidePanel.open({ windowId }).catch(() => {});
   } else if (tab?.id !== undefined) {
     void chrome.sidePanel.open({ tabId: tab.id }).catch(() => {});
   }
 }
 
-// 1. Click en icono de la barra: abre el Side Panel (síncrono) y conecta la pestaña con activeTab
 chrome.action.onClicked.addListener((tab) => {
   if (tab.windowId !== undefined) {
     lastKnownWindowId = tab.windowId;
@@ -217,14 +214,12 @@ chrome.action.onClicked.addListener((tab) => {
   void connectTabAndNotify(tab, false);
 });
 
-// 2. Atajos globales (chrome.commands): Alt+X y Alt+Shift+S
 chrome.commands.onCommand.addListener((command, tab) => {
   if (tab?.windowId !== undefined) {
     lastKnownWindowId = tab.windowId;
   }
 
   if (command === 'open-side-panel') {
-    // Llamada síncrona antes de cualquier await para no perder el user gesture
     openSidePanelSync(tab);
     void connectTabAndNotify(tab, false);
     return;
@@ -235,7 +230,6 @@ chrome.commands.onCommand.addListener((command, tab) => {
   }
 });
 
-// 3. Seguimiento de cambio de pestaña, cambio de ventana y recarga de página
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
   lastKnownWindowId = windowId;
   void refreshActiveTabStatus(tabId).then((status) => {
@@ -264,7 +258,6 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
   });
 });
 
-// 4. Enrutador de mensajes: Side Panel <-> Background <-> Content Script
 chrome.runtime.onMessage.addListener(
   (
     message: SidePanelToBackgroundMessage | ContentToBackgroundEvent,
@@ -275,13 +268,23 @@ chrome.runtime.onMessage.addListener(
       return false;
     }
 
-    // Eventos originados desde un Content Script -> reenviar al Side Panel solo si es la pestaña activa
     if (message.type === 'CONTENT_STATE_CHANGED') {
       if (sender.tab?.active && sender.tab.id !== undefined) {
         broadcastToSidePanel({
           type: 'EVENT_INSPECTOR_STATE',
           tabId: sender.tab.id,
           state: message.state,
+        });
+      }
+      return false;
+    }
+
+    if (message.type === 'CONTENT_SCRAPE_READY') {
+      if (sender.tab?.active && sender.tab.id !== undefined) {
+        broadcastToSidePanel({
+          type: 'EVENT_SCRAPE_READY',
+          tabId: sender.tab.id,
+          scrape: message.scrape,
         });
       }
       return false;
@@ -298,22 +301,41 @@ chrome.runtime.onMessage.addListener(
       return false;
     }
 
-    // Solicitudes originadas desde el Side Panel
     const handleSidePanelRequest = async (): Promise<unknown> => {
+      if (message.type === 'BG_GET_COMMANDS') {
+        const list = await chrome.commands.getAll();
+        const resp: BackgroundCommandsResponse = {
+          commands: list
+            .filter((c) => Boolean(c.name))
+            .map((c) => ({
+              name: c.name ?? '',
+              description: c.description ?? '',
+              shortcut: c.shortcut ?? '',
+            })),
+        };
+        return resp;
+      }
+
+      if (message.type === 'BG_OPEN_SHORTCUTS_PAGE') {
+        await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+        return { ok: true };
+      }
+
       const tab = await getActiveTab();
       if (!tab || tab.id === undefined) {
-        if (message.type === 'BG_VALIDATE_SELECTOR') {
-          const resp: BackgroundValidationResponse = {
-            ok: false,
-            status: buildDisconnectedStatus(null, 'no-tab'),
-          };
-          return resp;
+        const disconnected = buildDisconnectedStatus(null, 'no-tab');
+        if (
+          message.type === 'BG_VALIDATE_SELECTOR' ||
+          message.type === 'BG_SCRAPE_PAGE' ||
+          message.type === 'BG_SCROLL_AND_SCRAPE' ||
+          message.type === 'BG_SCRAPE_SIMILAR_FROM_CURRENT'
+        ) {
+          return { ok: false, status: disconnected };
         }
-        return buildDisconnectedStatus(null, 'no-tab');
+        return disconnected;
       }
 
       if (message.type === 'BG_GET_TAB_STATUS') {
-        // Intentar conectar (si la pestaña ya tiene activeTab concedido, inyecta; si no, avisa limpio)
         return ensureConnected(tab, true);
       }
 
@@ -324,9 +346,13 @@ chrome.runtime.onMessage.addListener(
 
       const status = await ensureConnected(tab, true);
       if (!status.connected) {
-        if (message.type === 'BG_VALIDATE_SELECTOR') {
-          const resp: BackgroundValidationResponse = { ok: false, status };
-          return resp;
+        if (
+          message.type === 'BG_VALIDATE_SELECTOR' ||
+          message.type === 'BG_SCRAPE_PAGE' ||
+          message.type === 'BG_SCROLL_AND_SCRAPE' ||
+          message.type === 'BG_SCRAPE_SIMILAR_FROM_CURRENT'
+        ) {
+          return { ok: false, status };
         }
         return status;
       }
@@ -334,9 +360,7 @@ chrome.runtime.onMessage.addListener(
       switch (message.type) {
         case 'BG_TOGGLE_INSPECTOR': {
           const res = await sendToContent(tab.id, { type: 'CONTENT_TOGGLE_INSPECTOR' });
-          if (res && res.ok && 'state' in res) {
-            status.inspector = res.state;
-          }
+          if (res && res.ok && 'state' in res) status.inspector = res.state;
           return status;
         }
 
@@ -345,17 +369,13 @@ chrome.runtime.onMessage.addListener(
             type: 'CONTENT_SET_INSPECTOR',
             active: message.active,
           });
-          if (res && res.ok && 'state' in res) {
-            status.inspector = res.state;
-          }
+          if (res && res.ok && 'state' in res) status.inspector = res.state;
           return status;
         }
 
         case 'BG_TOGGLE_FREEZE': {
           const res = await sendToContent(tab.id, { type: 'CONTENT_TOGGLE_FREEZE' });
-          if (res && res.ok && 'state' in res) {
-            status.inspector = res.state;
-          }
+          if (res && res.ok && 'state' in res) status.inspector = res.state;
           return status;
         }
 
@@ -364,10 +384,24 @@ chrome.runtime.onMessage.addListener(
             type: 'CONTENT_NAVIGATE_DOM',
             direction: message.direction,
           });
-          if (res && res.ok && 'state' in res) {
-            status.inspector = res.state;
-          }
+          if (res && res.ok && 'state' in res) status.inspector = res.state;
           return status;
+        }
+
+        case 'BG_START_PICK_EXAMPLE': {
+          const res = await sendToContent(tab.id, { type: 'CONTENT_START_PICK_EXAMPLE' });
+          if (res && res.ok && 'state' in res) status.inspector = res.state;
+          return status;
+        }
+
+        case 'BG_HIGHLIGHT_SCRAPED_ROW': {
+          await sendToContent(tab.id, {
+            type: 'CONTENT_HIGHLIGHT_SCRAPED_ROW',
+            groupId: message.groupId,
+            domIndex: message.domIndex,
+            scroll: message.scroll,
+          });
+          return { ok: true };
         }
 
         case 'BG_VALIDATE_SELECTOR': {
@@ -384,6 +418,41 @@ chrome.runtime.onMessage.addListener(
             ok: false,
             status: buildDisconnectedStatus(tab, 'disconnected'),
             error: 'No se recibió respuesta de la pestaña activa.',
+          };
+          return failResp;
+        }
+
+        case 'BG_SCRAPE_PAGE':
+        case 'BG_SCROLL_AND_SCRAPE':
+        case 'BG_SCRAPE_SIMILAR_FROM_CURRENT': {
+          const contentMsg: ToContentMessage =
+            message.type === 'BG_SCRAPE_PAGE'
+              ? {
+                  type: 'CONTENT_SCRAPE_PAGE',
+                  category: message.category,
+                  customSelector: message.customSelector,
+                }
+              : message.type === 'BG_SCROLL_AND_SCRAPE'
+                ? {
+                    type: 'CONTENT_SCROLL_AND_SCRAPE',
+                    category: message.category,
+                    customSelector: message.customSelector,
+                    steps: message.steps,
+                  }
+                : { type: 'CONTENT_SCRAPE_SIMILAR_FROM_CURRENT' };
+
+          const res = await sendToContent(tab.id, contentMsg);
+          if (res && res.ok && 'scrape' in res) {
+            const okResp: BackgroundScrapeResponse = { ok: true, scrape: res.scrape };
+            return okResp;
+          }
+          const failResp: BackgroundScrapeResponse = {
+            ok: false,
+            status: buildDisconnectedStatus(tab, 'disconnected'),
+            error:
+              res && !res.ok
+                ? res.error
+                : 'No se pudo escanear la pestaña activa. Intenta reactivarla con el icono.',
           };
           return failResp;
         }

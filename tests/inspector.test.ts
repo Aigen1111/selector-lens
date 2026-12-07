@@ -1,13 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DomInspectorController } from '../src/content/inspector';
 import { OVERLAY_HOST_ID } from '../src/content/overlay';
 
 describe('DomInspectorController (Content Script + Shadow DOM)', () => {
   let controller: DomInspectorController | null = null;
 
+  beforeEach(() => {
+    vi.spyOn(window, 'focus').mockImplementation(() => {});
+  });
+
   afterEach(() => {
-    controller?.setActive(false);
+    controller?.destroy();
     controller = null;
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
     document.getElementById(OVERLAY_HOST_ID)?.remove();
   });
@@ -109,5 +114,34 @@ describe('DomInspectorController (Content Script + Shadow DOM)', () => {
     expect(result.matchCount).toBe(2);
     const host = document.getElementById(OVERLAY_HOST_ID);
     expect(host?.shadowRoot?.querySelector('.sl-matches-layer')).not.toBeNull();
+  });
+
+  it('toggles inspector via Alt+X fallback shortcut and picks similar items in example mode', () => {
+    // Arrange
+    document.body.innerHTML = `
+      <section class="jobs">
+        <article class="job-item"><h3>Dev 1</h3><span>$3,000 USD</span></article>
+        <article class="job-item"><h3>Dev 2</h3><span>$4,000 USD</span></article>
+      </section>
+    `;
+    const onScrapeReady = vi.fn();
+    controller = new DomInspectorController(vi.fn(), vi.fn(), onScrapeReady);
+
+    // Act 1: Alt+X activates inspector as in-page fallback
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'x', code: 'KeyX', altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(controller.getState().active).toBe(true);
+
+    // Act 2: Start pick-example mode and click first job card
+    controller.startPickExample();
+    const card = document.querySelector('.job-item')!;
+    card.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
+
+    // Assert
+    expect(onScrapeReady).toHaveBeenCalledTimes(1);
+    const scrapeArg = onScrapeReady.mock.calls[0][0];
+    expect(scrapeArg.groups[0].rows).toHaveLength(2);
+    expect(controller.getState().active).toBe(false);
   });
 });

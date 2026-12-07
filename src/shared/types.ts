@@ -39,6 +39,23 @@ export interface DomNavigationCapabilities {
   hasNextSibling: boolean;
 }
 
+export interface MoneyMatch {
+  raw: string;
+  currency: string;
+  amountMin: number | null;
+  amountMax: number | null;
+  period: string;
+}
+
+export interface ExtractedElementData {
+  plainText: string;
+  title: string;
+  link: string | null;
+  image: string | null;
+  money: MoneyMatch[];
+  fields: Array<{ label: string; value: string }>;
+}
+
 export interface ElementSnapshot {
   tag: string;
   id: string | null;
@@ -68,6 +85,9 @@ export interface SelectorBundle {
   css: SelectorCandidate;
   xpath: SelectorCandidate;
   jsSnippet: string;
+  similarSelector: string | null;
+  similarCount: number;
+  extracted: ExtractedElementData;
   element: ElementSnapshot;
   warnings: string[];
 }
@@ -87,6 +107,7 @@ export interface ValidationResult {
 export interface InspectorState {
   active: boolean;
   frozen: boolean;
+  pickingExample: boolean;
   bundle: SelectorBundle | null;
 }
 
@@ -106,3 +127,54 @@ export interface TabConnectionStatus {
 }
 
 export type DomNavDirection = 'up' | 'down' | 'left' | 'right';
+
+export interface CommandShortcutInfo {
+  name: string;
+  description: string;
+  shortcut: string;
+}
+
+/* ==================== Full-Page Scraper & Excel Export ==================== */
+
+export type ScraperCategory =
+  | 'jobs'
+  | 'money'
+  | 'lists'
+  | 'tables'
+  | 'contacts'
+  | 'similar';
+
+export interface ScrapeColumn {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'url';
+  defaultEnabled: boolean;
+}
+
+export interface ScrapedRow {
+  id: string;
+  domIndex: number;
+  title: string;
+  subtitle: string;
+  badge: string;
+  link: string;
+  values: Record<string, string | number | null>;
+}
+
+export interface ScrapedGroup {
+  id: string;
+  label: string;
+  selector: string;
+  columns: ScrapeColumn[];
+  rows: ScrapedRow[];
+}
+
+export interface PageScrapeResult {
+  category: ScraperCategory;
+  pageUrl: string;
+  pageTitle: string;
+  scannedAt: string;
+  groups: ScrapedGroup[];
+  activeGroupId: string | null;
+  note?: string;
+}

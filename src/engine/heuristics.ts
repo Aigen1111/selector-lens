@@ -86,7 +86,31 @@ const SINGLETON_UTILITIES = new Set([
   'grow',
   'shrink',
   'antialiased',
+  // Clases efímeras de estado visual/interacción (se rompen al quitar el mouse o recargar)
+  'active',
+  'selected',
+  'hover',
+  'hovered',
+  'focus',
+  'focused',
+  'open',
+  'opened',
+  'closed',
+  'expanded',
+  'collapsed',
+  'current',
+  'disabled',
+  'loading',
+  'dragging',
+  'show',
+  'showing',
+  'ember-view',
 ]);
+
+const EPHEMERAL_STATE_PATTERNS: RegExp[] = [
+  /^(?:is|has|js)-(?:active|selected|hover|hovered|focus|focused|open|opened|closed|expanded|collapsed|visible|hidden|current|loading|dragging|disabled)$/i,
+  /^ng-(?:pristine|dirty|touched|untouched|valid|invalid|pending)$/i,
+];
 
 const UTILITY_CLASS_PATTERNS: RegExp[] = [
   // Spacing (Tailwind / Bootstrap): m-4, mx-auto, pt-2, -mt-1, px-3.5
@@ -211,13 +235,16 @@ export function isDynamicHashClass(className: string): boolean {
   return false;
 }
 
-/** Determina si una clase es puramente utilitaria (Tailwind / Bootstrap). */
+/** Determina si una clase es puramente utilitaria o de estado efímero (Tailwind / Bootstrap / UI state). */
 export function isUtilityClass(className: string): boolean {
   const cls = className.trim();
   if (!cls) {
     return false;
   }
   if (SINGLETON_UTILITIES.has(cls)) {
+    return true;
+  }
+  if (EPHEMERAL_STATE_PATTERNS.some((pattern) => pattern.test(cls))) {
     return true;
   }
   return UTILITY_CLASS_PATTERNS.some((pattern) => pattern.test(cls));

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SelectorLens — Smart DOM & Scraper Inspector",
-  "version": "0.1.0",
-  "description": "Inspecciona el DOM con overlay en Shadow DOM, genera selectores CSS/XPath anti-fragilidad y valídalos en tiempo real desde el Side Panel.",
+  "name": "SelectorLens — Smart DOM Inspector & Excel Scraper",
+  "version": "0.2.0",
+  "description": "Inspecciona el DOM con selectores anti-fragilidad, extrae datos en texto plano (trabajos, montos, listas y tablas), elige resultados y exporta a Excel (.xlsx).",
   "permissions": [
     "activeTab",
     "sidePanel",
@@ -34,14 +34,16 @@
   "commands": {
     "toggle-inspector": {
       "suggested_key": {
-        "default": "Alt+X",
-        "mac": "Alt+X"
+        "default": "Alt+Shift+X",
+        "windows": "Alt+Shift+X",
+        "mac": "Alt+Shift+X"
       },
       "description": "Activar o desactivar el modo inspector en la pestaña actual"
     },
     "open-side-panel": {
       "suggested_key": {
         "default": "Alt+Shift+S",
+        "windows": "Alt+Shift+S",
         "mac": "Alt+Shift+S"
       },
       "description": "Abrir o enfocar el Side Panel de SelectorLens"
