@@ -1,0 +1,23 @@
+{
+  "name": "selector-lens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Chrome MV3 extension for smart anti-fragility CSS/XPath selector generation and live validation.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:app": "vite build --config vite.config.ts",
+    "build:content": "vite build --config vite.content.config.ts",
+    "build": "pnpm run typecheck && pnpm run build:app && pnpm run build:content",
+    "verify": "pnpm run test && pnpm run build"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1.33",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^5.1.2"
+  }
+}

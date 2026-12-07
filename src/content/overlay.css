@@ -1,0 +1,209 @@
+:host {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483647;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: #f8fafc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.sl-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Inspector highlight box (Hover = cyan, Frozen = amber) */
+.sl-highlight {
+  position: fixed;
+  display: none;
+  border: 2px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.65);
+  transition: border-color 80ms ease, background-color 80ms ease;
+}
+
+.sl-highlight.is-visible {
+  display: block;
+}
+
+.sl-highlight.is-frozen {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.8),
+    0 0 0 4px rgba(245, 158, 11, 0.22);
+}
+
+/* Floating inspector tooltip */
+.sl-tooltip {
+  position: fixed;
+  display: none;
+  max-width: 380px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.sl-tooltip.is-visible {
+  display: block;
+}
+
+.sl-tooltip.is-frozen {
+  border-color: rgba(245, 158, 11, 0.85);
+}
+
+.sl-tooltip-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+}
+
+.sl-tag {
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.sl-id {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.sl-classes {
+  color: #a5f3fc;
+  word-break: break-all;
+}
+
+.sl-dims {
+  margin-left: auto;
+  color: #94a3b8;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sl-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+}
+
+.sl-tooltip-hint {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  color: #94a3b8;
+  font-size: 10.5px;
+}
+
+/* Live validator match overlays (distinct emerald color) */
+.sl-matches-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sl-match-box {
+  position: fixed;
+  border: 2px dashed #10b981;
+  background: rgba(16, 185, 129, 0.14);
+  border-radius: 3px;
+}
+
+.sl-match-index {
+  position: absolute;
+  top: -16px;
+  left: -2px;
+  padding: 0 5px;
+  border-radius: 3px 3px 3px 0;
+  background: #059669;
+  color: #ecfdf5;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+}
+
+/* Status banner when inspector is active */
+.sl-mode-pill {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.45);
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+
+.sl-mode-pill.is-visible {
+  display: inline-flex;
+}
+
+.sl-mode-pill.is-frozen {
+  border-color: rgba(245, 158, 11, 0.85);
+}
+
+.sl-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38bdf8;
+}
+
+.sl-mode-pill.is-frozen .sl-dot {
+  background: #f59e0b;
+}
+
+/* Toast notification */
+.sl-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  opacity: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(16, 185, 129, 0.7);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.55);
+  color: #ecfdf5;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.sl-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.sl-toast.is-warn {
+  border-color: rgba(245, 158, 11, 0.85);
+  color: #fef3c7;
+}

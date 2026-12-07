@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SelectorLens</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1>SelectorLens</h1>
+          <span id="connection-pill" class="pill pill-muted">Conectando…</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-toggle-inspector" class="btn btn-primary" type="button">
+            Inspeccionar (Alt+X)
+          </button>
+          <button id="btn-toggle-freeze" class="btn btn-secondary" type="button" disabled>
+            Congelar
+          </button>
+        </div>
+      </header>
+
+      <section id="connection-banner" class="banner banner-warn is-hidden" role="status"></section>
+
+      <!-- Validador en vivo + Linter de fragilidad -->
+      <section class="panel" aria-labelledby="validator-title">
+        <div class="panel-header">
+          <h2 id="validator-title">Validador en vivo</h2>
+          <div class="mode-group" role="radiogroup" aria-label="Modo de selector">
+            <button type="button" class="mode-btn is-active" data-mode="auto">Auto</button>
+            <button type="button" class="mode-btn" data-mode="css">CSS</button>
+            <button type="button" class="mode-btn" data-mode="xpath">XPath</button>
+          </div>
+        </div>
+
+        <div class="validator-input-wrap">
+          <textarea
+            id="validator-input"
+            class="code-input"
+            rows="2"
+            spellcheck="false"
+            placeholder="Escribe un CSS selector o XPath (ej. [data-testid=&quot;price&quot;] o //button[normalize-space()='Comprar'])"
+          ></textarea>
+          <button
+            id="btn-clear-validator"
+            class="icon-clear"
+            type="button"
+            title="Limpiar validador y quitar resaltados"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="validator-meta">
+          <span id="validator-count" class="pill pill-muted">0 of 0</span>
+          <span id="validator-mode-badge" class="meta-note">CSS</span>
+          <span id="validator-lint-pill" class="pill pill-safe is-hidden"></span>
+        </div>
+
+        <div id="validator-error" class="inline-error is-hidden"></div>
+        <ul id="validator-lint-list" class="lint-list is-hidden"></ul>
+        <div id="validator-samples" class="samples-box is-hidden"></div>
+      </section>
+
+      <!-- Resultado del Smart Selector Engine -->
+      <section class="panel" aria-labelledby="engine-title">
+        <div class="panel-header">
+          <h2 id="engine-title">Elemento inspeccionado</h2>
+          <span id="inspector-state-badge" class="pill pill-muted">Inactivo</span>
+        </div>
+
+        <div id="empty-selection" class="empty-state">
+          Activa el modo inspector (<strong>Alt+X</strong>) y pasa el mouse sobre cualquier nodo.
+          Haz clic o pulsa <strong>Space</strong> para congelarlo.
+        </div>
+
+        <div id="selection-content" class="is-hidden">
+          <div class="element-summary">
+            <div class="element-head">
+              <code id="el-identity" class="el-identity"></code>
+              <span id="el-dims" class="meta-note"></span>
+            </div>
+            <div id="el-breadcrumb" class="breadcrumb"></div>
+            <div id="el-ignored" class="ignored-line is-hidden"></div>
+
+            <div class="dom-nav" aria-label="Navegar árbol DOM">
+              <button type="button" class="btn btn-mini" data-nav="up" title="Padre (Flecha Arriba)">
+                ↑ Padre
+              </button>
+              <button type="button" class="btn btn-mini" data-nav="down" title="Primer hijo (Flecha Abajo)">
+                ↓ Hijo
+              </button>
+              <button type="button" class="btn btn-mini" data-nav="left" title="Hermano anterior (Flecha Izquierda)">
+                ← Ant
+              </button>
+              <button type="button" class="btn btn-mini" data-nav="right" title="Hermano siguiente (Flecha Derecha)">
+                → Sig
+              </button>
+            </div>
+          </div>
+
+          <div id="bundle-warnings" class="banner banner-warn is-hidden"></div>
+
+          <!-- 1. Smart CSS Selector -->
+          <article class="selector-card">
+            <div class="card-head">
+              <div class="card-title">
+                <kbd>1</kbd>
+                <span>Smart CSS Selector</span>
+              </div>
+              <div class="card-badges">
+                <span id="css-strategy" class="pill pill-muted"></span>
+                <span id="css-matches" class="pill pill-safe"></span>
+                <span id="css-lint" class="pill pill-safe"></span>
+              </div>
+            </div>
+            <pre id="css-output" class="code-box"></pre>
+            <div class="card-actions">
+              <button type="button" class="btn btn-mini" id="btn-test-css">Probar en validador</button>
+              <button type="button" class="btn btn-mini btn-copy" id="btn-copy-css">Copiar [1]</button>
+            </div>
+          </article>
+
+          <!-- 2. Relative XPath -->
+          <article class="selector-card">
+            <div class="card-head">
+              <div class="card-title">
+                <kbd>2</kbd>
+                <span>Relative XPath</span>
+              </div>
+              <div class="card-badges">
+                <span id="xpath-strategy" class="pill pill-muted"></span>
+                <span id="xpath-matches" class="pill pill-safe"></span>
+                <span id="xpath-lint" class="pill pill-safe"></span>
+              </div>
+            </div>
+            <pre id="xpath-output" class="code-box"></pre>
+            <div class="card-actions">
+              <button type="button" class="btn btn-mini" id="btn-test-xpath">Probar en validador</button>
+              <button type="button" class="btn btn-mini btn-copy" id="btn-copy-xpath">Copiar [2]</button>
+            </div>
+          </article>
+
+          <!-- 3. JS Snippet -->
+          <article class="selector-card">
+            <div class="card-head">
+              <div class="card-title">
+                <kbd>3</kbd>
+                <span>JS Snippet (Consola)</span>
+              </div>
+            </div>
+            <pre id="js-output" class="code-box"></pre>
+            <div class="card-actions">
+              <button type="button" class="btn btn-mini btn-copy" id="btn-copy-js">Copiar [3]</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="shortcuts-footer">
+        <span><kbd>Alt+X</kbd> Inspector</span>
+        <span><kbd>Alt+Shift+S</kbd> Panel</span>
+        <span><kbd>Space</kbd> Congelar</span>
+        <span><kbd>↑↓←→</kbd> DOM</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Copiar</span>
+        <span><kbd>Esc</kbd> Salir</span>
+      </footer>
+    </div>
+
+    <div id="sp-toast" class="sp-toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
